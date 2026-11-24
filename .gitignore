@@ -1,0 +1,29 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyTorch checkpoints and training outputs
+results_checkpoints/
+*.pt
+*.bin
+
+# GitHub 100MB file limit:
+# model.safetensors is ~438MB. Excluded from standard git pushes.
+# Users can re-generate weights by running `python train_pipeline.py`
+# or track it with Git LFS (git lfs track "*.safetensors")
+model/saved_bert_phishing/model.safetensors
+
+# Large archive files (optional, uncompressed CSV is retained)
+data/*.zip
+
+# Environments and IDE
+.env
+.venv
+env/
+venv/
+.idea/
+.vscode/
+
+# Logs
+*.log

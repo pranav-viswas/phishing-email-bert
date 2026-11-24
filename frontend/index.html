@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard | Enterprise Phishing Detection</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Enterprise CSS -->
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <!-- ======================================================== -->
+    <!-- VIEW 1: ENTERPRISE LOGIN PAGE                            -->
+    <!-- ======================================================== -->
+    <section id="login-view" class="fixed inset-0 z-50 bg-[#090d16] flex flex-col items-center justify-center p-4 min-h-screen">
+        <div class="w-full max-w-sm space-y-6">
+            
+            <!-- Brand -->
+            <div class="text-center space-y-2">
+                <div class="w-11 h-11 rounded-lg bg-blue-600 flex items-center justify-center mx-auto text-white shadow-sm">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-semibold text-slate-100 tracking-tight">PhishGuard</h1>
+                    <p class="text-xs text-slate-400 mt-0.5">Enterprise Email Security Platform</p>
+                </div>
+            </div>
+
+            <!-- Login Card -->
+            <div class="enterprise-card p-6 sm:p-7 rounded-lg space-y-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-200">Sign in to your account</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Access the security analysis console</p>
+                </div>
+
+                <!-- Error Message -->
+                <div id="login-error-msg" class="p-2.5 rounded bg-red-950/60 border border-red-900 text-xs text-red-300 font-medium hidden"></div>
+
+                <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+                    <div class="space-y-1">
+                        <label class="text-xs font-medium text-slate-300">Username</label>
+                        <input type="text" id="login-username" value="admin" required
+                            class="form-input w-full px-3 py-2 text-xs">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-medium text-slate-300">Password</label>
+                            <span class="text-[11px] text-slate-500 font-mono">admin123</span>
+                        </div>
+                        <input type="password" id="login-password" value="admin123" required
+                            class="form-input w-full px-3 py-2 text-xs">
+                    </div>
+
+                    <div class="pt-1 space-y-2">
+                        <button type="submit" id="login-submit-btn"
+                            class="btn-primary w-full py-2 text-xs font-medium tracking-wide">
+                            Sign In
+                        </button>
+                        
+                        <button type="button" onclick="quickDemoLogin()"
+                            class="btn-secondary w-full py-2 text-xs font-medium">
+                            Demo Login (1-Click)
+                        </button>
+                    </div>
+                </form>
+
+                <div class="pt-2 border-t border-slate-800 text-center text-slate-500 text-[11px]">
+                    Credentials: <span class="text-slate-300 font-mono">admin</span> / <span class="text-slate-300 font-mono">admin123</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- VIEW 2: ENTERPRISE DASHBOARD                             -->
+    <!-- ======================================================== -->
+    <div id="app-view" class="flex-1 flex flex-col min-h-screen hidden">
+
+        <!-- Top Navigation Bar -->
+        <header class="border-b border-slate-800 bg-[#0c121e] sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+                
+                <!-- Left: Logo & Navigation Tabs -->
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-7 h-7 rounded bg-blue-600 flex items-center justify-center text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </div>
+                        <span class="font-semibold text-sm text-slate-100 tracking-tight">PhishGuard</span>
+                    </div>
+
+                    <!-- Navigation Segmented Tabs -->
+                    <nav class="flex items-center space-x-1 bg-[#151c2c] p-0.5 rounded-md border border-slate-800">
+                        <button id="tab-inspector-btn" onclick="switchTab('inspector')" 
+                            class="px-3 py-1 rounded text-xs font-medium transition text-white bg-slate-800 shadow-sm">
+                            Email Inspector
+                        </button>
+                        <button id="tab-insights-btn" onclick="switchTab('insights')" 
+                            class="px-3 py-1 rounded text-xs font-medium transition text-slate-400 hover:text-slate-200">
+                            Model Insights
+                        </button>
+                        <button id="tab-docs-btn" onclick="switchTab('docs')" 
+                            class="px-3 py-1 rounded text-xs font-medium transition text-slate-400 hover:text-slate-200 hidden md:block">
+                            Architecture
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Right: User Profile & Session -->
+                <div class="flex items-center">
+                    <div id="user-profile-section" class="flex items-center">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Container -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+            <!-- TAB 1: EMAIL INSPECTOR -->
+            <section id="tab-inspector" class="space-y-4">
+                
+                <!-- Top Toolbar: Section Context & Quick Benchmark Samples -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 enterprise-card p-4 rounded-lg">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Email Threat Inspection</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Analyze inbound email text using fine-tuned BERT transformer representations and structural heuristics.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400 font-medium">Test Samples:</span>
+                        <div class="flex flex-wrap gap-1.5" id="sample-buttons-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Layout: Input (7 cols) & Results (5 cols) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    
+                    <!-- Left: Email Input Panel -->
+                    <div class="lg:col-span-7 enterprise-card p-5 rounded-lg space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                            <span class="text-xs font-medium text-slate-300">Message Content</span>
+                            <button type="button" onclick="clearInput()" 
+                                class="text-xs text-slate-400 hover:text-slate-200 transition">
+                                Clear
+                            </button>
+                        </div>
+
+                        <!-- Subject Line -->
+                        <div class="space-y-1">
+                            <label class="text-xs font-medium text-slate-300">Subject (Optional)</label>
+                            <input type="text" id="email-subject" placeholder="e.g. Action Required: Verification Notice" 
+                                class="form-input w-full px-3 py-2 text-xs">
+                        </div>
+
+                        <!-- Email Body -->
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-medium text-slate-300">Email Body / Plaintext *</label>
+                                <span id="char-counter" class="text-[11px] font-mono text-slate-500">0 characters</span>
+                            </div>
+                            <textarea id="email-body" rows="9" placeholder="Paste the complete email content here..."
+                                class="form-input w-full p-3 text-xs leading-relaxed font-sans"></textarea>
+                        </div>
+
+                        <!-- Bottom Control Strip -->
+                        <div class="pt-1 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800">
+                            <span class="text-[11px] text-slate-400">
+                                Preprocessing retains URLs, domains, numbers, and symbols.
+                            </span>
+                            <button id="scan-btn" onclick="analyzeEmail()" 
+                                class="btn-primary w-full sm:w-auto px-5 py-2 text-xs font-medium flex items-center justify-center space-x-1.5">
+                                <svg id="scan-btn-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                </svg>
+                                <span id="scan-btn-text">Analyze Email</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Results & Analysis Output -->
+                    <div class="lg:col-span-5 space-y-4">
+                        
+                        <!-- Empty Placeholder State -->
+                        <div id="results-placeholder" class="enterprise-card p-8 rounded-lg flex flex-col items-center justify-center text-center space-y-3 min-h-[350px]">
+                            <div class="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                            </div>
+                            <div class="space-y-0.5">
+                                <h3 class="text-xs font-medium text-slate-200">Awaiting Submission</h3>
+                                <p class="text-[11px] text-slate-400 max-w-xs">Enter text or select a test sample to view model predictions and extracted risk signals.</p>
+                            </div>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div id="results-loading" class="enterprise-card p-8 rounded-lg hidden flex-col items-center justify-center text-center space-y-4 min-h-[350px]">
+                            <div class="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                            <div class="space-y-1">
+                                <h3 class="text-xs font-medium text-slate-200">Analyzing Content</h3>
+                                <p id="loading-step-text" class="text-[11px] text-slate-400">Evaluating transformer representations...</p>
+                            </div>
+                        </div>
+
+                        <!-- Results Card -->
+                        <div id="results-card" class="enterprise-card p-5 rounded-lg space-y-4 hidden">
+                            
+                            <!-- Verdict Banner -->
+                            <div id="verdict-banner" class="p-3.5 rounded border flex items-center justify-between">
+                                <div class="flex items-center space-x-2.5">
+                                    <div id="verdict-icon-container" class="w-8 h-8 rounded flex items-center justify-center">
+                                        <!-- Dynamically populated SVG -->
+                                    </div>
+                                    <div>
+                                        <h3 id="verdict-title" class="text-sm font-semibold tracking-tight"></h3>
+                                        <p id="verdict-subtitle" class="text-[11px]"></p>
+                                    </div>
+                                </div>
+                                <span id="risk-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-medium uppercase border"></span>
+                            </div>
+
+                            <!-- Probability Distributions -->
+                            <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800 space-y-2.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-slate-400 font-medium">Model Probabilities</span>
+                                    <span id="confidence-pill" class="text-slate-300 font-mono text-[11px]">Confidence: --%</span>
+                                </div>
+                                
+                                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden flex">
+                                    <div id="legit-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 50%"></div>
+                                    <div id="phish-bar" class="h-full bg-rose-500 transition-all duration-500" style="width: 50%"></div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2 text-xs font-mono pt-1">
+                                    <div class="p-2 rounded bg-slate-900 border border-slate-800 text-left">
+                                        <span class="text-[10px] text-emerald-400 uppercase block">Legitimate</span>
+                                        <span id="prob-legit-val" class="font-semibold text-slate-200">--%</span>
+                                    </div>
+                                    <div class="p-2 rounded bg-slate-900 border border-slate-800 text-right">
+                                        <span class="text-[10px] text-rose-400 uppercase block">Phishing</span>
+                                        <span id="prob-phish-val" class="font-semibold text-slate-200">--%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Contextual Summary -->
+                            <div class="space-y-1.5">
+                                <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Analysis Summary</span>
+                                <div class="p-3 rounded bg-[#0b1120] border border-slate-800 text-xs text-slate-300 leading-relaxed space-y-2">
+                                    <p id="analysis-explanation"></p>
+                                    <div id="warning-signs-list" class="space-y-1 pt-1.5 border-t border-slate-800/80">
+                                        <!-- Dynamic warning lines -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Extracted Indicators -->
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Extracted Indicators</span>
+                                    <span id="heuristic-score-badge" class="text-[11px] font-mono text-slate-400">Score: --</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1.5 text-xs font-mono" id="indicators-grid">
+                                    <!-- Dynamic indicator chips -->
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- TAB 2: MODEL INSIGHTS -->
+            <section id="tab-insights" class="space-y-4 hidden">
+                
+                <div class="flex items-center justify-between enterprise-card p-4 rounded-lg">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Model Evaluation & Benchmark Telemetry</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Performance metrics evaluated on the held-out 20% test partition.
+                        </p>
+                    </div>
+                    <button onclick="fetchModelStats()" 
+                        class="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+
+                <!-- 6 Metric Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div class="enterprise-card p-3.5 rounded-lg space-y-0.5">
+                        <span class="text-[10px] font-medium uppercase text-slate-400 block">Accuracy</span>
+                        <span id="metric-accuracy" class="text-xl font-semibold text-slate-100 font-mono">--%</span>
+                        <span class="text-[10px] text-slate-500 block">Overall correct</span>
+                    </div>
+
+                    <div class="enterprise-card p-3.5 rounded-lg space-y-0.5">
+                        <span class="text-[10px] font-medium uppercase text-slate-400 block">Phishing Recall</span>
+                        <span id="metric-recall" class="text-xl font-semibold text-emerald-400 font-mono">--%</span>
+                        <span class="text-[10px] text-slate-500 block">Threats intercepted</span>
+                    </div>
+
+                    <div class="enterprise-card p-3.5 rounded-lg space-y-0.5">
+                        <span class="text-[10px] font-medium uppercase text-slate-400 block">Precision</span>
+                        <span id="metric-precision" class="text-xl font-semibold text-blue-400 font-mono">--%</span>
+                        <span class="text-[10px] text-slate-500 block">Flag fidelity</span>
+                    </div>
+
+                    <div class="enterprise-card p-3.5 rounded-lg space-y-0.5">
+                        <span class="text-[10px] font-medium uppercase text-slate-400 block">F1-Score</span>
+                        <span id="metric-f1" class="text-xl font-semibold text-slate-100 font-mono">--%</span>
+                        <span class="text-[10px] text-slate-500 block">Harmonic balance</span>
+                    </div>
+
+                    <div class="enterprise-card p-3.5 rounded-lg space-y-0.5">
+                        <span class="text-[10px] font-medium uppercase text-slate-400 block">False Positive</span>
+                        <span id="metric-fpr" class="text-xl font-semibold text-amber-400 font-mono">--%</span>
+                        <span class="text-[10px] text-slate-500 block">False alarm rate</span>
+                    </div>
+
+                    <div class="enterprise-card p-3.5 rounded-lg space-y-0.5">
+                        <span class="text-[10px] font-medium uppercase text-slate-400 block">False Negative</span>
+                        <span id="metric-fnr" class="text-xl font-semibold text-rose-400 font-mono">--%</span>
+                        <span class="text-[10px] text-slate-500 block">Missed threat rate</span>
+                    </div>
+                </div>
+
+                <!-- Charts & Confusion Matrix -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    
+                    <!-- Dataset Breakdown (5 cols) -->
+                    <div class="lg:col-span-5 enterprise-card p-5 rounded-lg space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                            <h3 class="text-xs font-semibold text-slate-200">Dataset Distribution</h3>
+                            <span id="dataset-source-pill" class="text-[10px] font-mono text-slate-400">
+                                Phishing_Email.csv
+                            </span>
+                        </div>
+
+                        <div class="h-48 relative flex items-center justify-center">
+                            <canvas id="datasetChart"></canvas>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-slate-800">
+                            <div class="p-2 rounded bg-[#0b1120] border border-slate-800">
+                                <span class="text-slate-400 text-[10px] block">Legitimate</span>
+                                <span id="dataset-legit-count" class="font-medium text-slate-200">--</span>
+                            </div>
+                            <div class="p-2 rounded bg-[#0b1120] border border-slate-800">
+                                <span class="text-slate-400 text-[10px] block">Phishing</span>
+                                <span id="dataset-phish-count" class="font-medium text-slate-200">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confusion Matrix (7 cols) -->
+                    <div class="lg:col-span-7 enterprise-card p-5 rounded-lg space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                            <div>
+                                <h3 class="text-xs font-semibold text-slate-200">Confusion Matrix</h3>
+                                <p class="text-[11px] text-slate-400">Unseen test partition results</p>
+                            </div>
+                            <span id="test-total-pill" class="text-[11px] font-mono text-slate-300">
+                                120 samples
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800">
+                                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                    <span>True Negative (TN)</span>
+                                    <span class="text-emerald-400 font-mono">Legit</span>
+                                </div>
+                                <div class="text-2xl font-semibold text-slate-100 font-mono mt-1" id="cm-tn">--</div>
+                                <p class="text-[10px] text-slate-500 mt-0.5">Legitimate emails correctly classified</p>
+                            </div>
+
+                            <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800">
+                                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                    <span>False Positive (FP)</span>
+                                    <span class="text-amber-400 font-mono">Alarm</span>
+                                </div>
+                                <div class="text-2xl font-semibold text-slate-100 font-mono mt-1" id="cm-fp">--</div>
+                                <p class="text-[10px] text-slate-500 mt-0.5">Legitimate emails flagged as phishing</p>
+                            </div>
+
+                            <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800">
+                                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                    <span>False Negative (FN)</span>
+                                    <span class="text-rose-400 font-mono">Missed</span>
+                                </div>
+                                <div class="text-2xl font-semibold text-slate-100 font-mono mt-1" id="cm-fn">--</div>
+                                <p class="text-[10px] text-slate-500 mt-0.5">Phishing emails missed</p>
+                            </div>
+
+                            <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800">
+                                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                    <span>True Positive (TP)</span>
+                                    <span class="text-blue-400 font-mono">Caught</span>
+                                </div>
+                                <div class="text-2xl font-semibold text-slate-100 font-mono mt-1" id="cm-tp">--</div>
+                                <p class="text-[10px] text-slate-500 mt-0.5">Phishing emails intercepted</p>
+                            </div>
+                        </div>
+
+                        <!-- Technical Parameter Strip -->
+                        <div class="p-2.5 rounded bg-[#0b1120] border border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                            <span>bert-base-uncased</span>
+                            <span>Epochs: <span id="hp-epochs" class="text-slate-200">2</span></span>
+                            <span>Batch: <span id="hp-batch" class="text-slate-200">8</span></span>
+                            <span>LR: <span id="hp-lr" class="text-slate-200">2e-5</span></span>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- TAB 3: ARCHITECTURE & REFERENCE -->
+            <section id="tab-docs" class="space-y-4 hidden">
+                <div class="enterprise-card p-5 rounded-lg space-y-4">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Architecture & Technical Reference</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Pipeline dataflow, preprocessing specification, and backend API endpoints.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800 space-y-1">
+                            <span class="text-xs font-medium text-slate-200 block">1. Retention-First Processing</span>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                Preserves URLs, domain strings, numbers, punctuation, and symbols (@, $, %, !) to retain essential threat indicators.
+                            </p>
+                        </div>
+
+                        <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800 space-y-1">
+                            <span class="text-xs font-medium text-slate-200 block">2. Fine-Tuned BERT Embeddings</span>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                Evaluates bidirectional context and cross-token attention between urgency markers, deceptive links, and pretext claims.
+                            </p>
+                        </div>
+
+                        <div class="p-3.5 rounded bg-[#0b1120] border border-slate-800 space-y-1">
+                            <span class="text-xs font-medium text-slate-200 block">3. Multi-Layer Scoring</span>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                Softmax probabilities establish classification confidence, complemented by extracted structural risk indicators.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- API Endpoints Table -->
+                    <div class="pt-2 border-t border-slate-800 space-y-2">
+                        <h3 class="text-xs font-semibold text-slate-300">Backend API Reference</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs font-mono">
+                                <thead class="text-slate-500 border-b border-slate-800">
+                                    <tr>
+                                        <th class="py-2 px-3">Method</th>
+                                        <th class="py-2 px-3">Endpoint</th>
+                                        <th class="py-2 px-3">Purpose</th>
+                                        <th class="py-2 px-3">Payload / Returns</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                                    <tr>
+                                        <td class="py-2 px-3 text-blue-400 font-semibold">POST</td>
+                                        <td class="py-2 px-3">/api/predict</td>
+                                        <td>Classifies email content with BERT</td>
+                                        <td><code>{"email_text": "..."}</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3 text-blue-400 font-semibold">POST</td>
+                                        <td class="py-2 px-3">/api/login</td>
+                                        <td>Analyst authentication</td>
+                                        <td><code>{"username": "...", "password": "..."}</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3 text-emerald-400 font-semibold">GET</td>
+                                        <td class="py-2 px-3">/api/health</td>
+                                        <td>Service & model status check</td>
+                                        <td><code>{"status": "online", "model_loaded": true}</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3 text-emerald-400 font-semibold">GET</td>
+                                        <td class="py-2 px-3">/api/stats</td>
+                                        <td>Test set evaluation metrics</td>
+                                        <td>Accuracy, precision, recall, confusion matrix</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3 text-emerald-400 font-semibold">GET</td>
+                                        <td class="py-2 px-3">/api/sample-emails</td>
+                                        <td>Benchmark sample dataset</td>
+                                        <td>Pre-configured test communications</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- App JavaScript -->
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+"""
+backend/main.py
+FastAPI application for AI Phishing Email Detection System.
+Provides endpoints for inference, health telemetry, authentication, and authentic model statistics.
+"""
+
+import os
+import json
+from typing import Dict, Any, Optional
+from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from backend.predictor import PhishingPredictor
+
+app = FastAPI(
+    title="AI Phishing Email Detection API",
+    description="Fine-tuned BERT-powered detection service for identifying phishing emails.",
+    version="2.1.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+predictor = PhishingPredictor()
+
+# Mount frontend directory for static assets
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend"))
+if os.path.exists(FRONTEND_DIR):
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+
+class EmailAnalysisRequest(BaseModel):
+    email_text: str = Field(..., min_length=1, description="Raw email text to analyze")
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(..., min_length=1, description="Username or security analyst ID")
+    password: str = Field(..., min_length=1, description="Password")
+
+
+# Demo users database for basic login module
+DEMO_USERS = {
+    "admin": {"password": "admin123", "name": "Security Administrator", "role": "SecOps Lead"},
+    "analyst": {"password": "security2026", "name": "Pranav (Cyber Analyst)", "role": "Senior SOC Analyst"},
+    "demo": {"password": "demo", "name": "Demo Evaluator", "role": "Security Evaluator"}
+}
+
+
+@app.get("/")
+def serve_index():
+    """Serves the frontend application."""
+    index_path = os.path.join(FRONTEND_DIR, "index.html")
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
+    return {"message": "AI Phishing Email Detection System API is running. Open /api/health for status."}
+
+
+@app.get("/api/health")
+def health_check() -> Dict[str, Any]:
+    """Returns real-time backend and model readiness status."""
+    return {
+        "status": "online",
+        "model_loaded": predictor.is_loaded,
+        "model_device": str(predictor.device),
+        "model_available": predictor.is_loaded,
+        "model_path": predictor.model_path,
+        "load_error": predictor.load_error
+    }
+
+
+@app.post("/api/login")
+def login(payload: LoginRequest) -> Dict[str, Any]:
+    """Basic authentication endpoint for console access."""
+    username = payload.username.strip().lower()
+    password = payload.password.strip()
+
+    if username in DEMO_USERS and DEMO_USERS[username]["password"] == password:
+        user_info = DEMO_USERS[username]
+        return {
+            "success": True,
+            "token": f"phishguard-auth-{username}-session",
+            "user": {
+                "username": username,
+                "name": user_info["name"],
+                "role": user_info["role"]
+            }
+        }
+    
+    # Allow fallback demo login for any non-empty username/password if user wants custom credentials
+    if len(username) >= 3 and len(password) >= 4:
+        return {
+            "success": True,
+            "token": f"phishguard-auth-{username}-session",
+            "user": {
+                "username": username,
+                "name": username.title(),
+                "role": "Security Analyst"
+            }
+        }
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid credentials. Try 'admin' / 'admin123' or use 1-Click Demo Login."
+    )
+
+
+@app.post("/api/predict")
+def predict_email(payload: EmailAnalysisRequest) -> Dict[str, Any]:
+    """Analyzes email text and returns predictions with probability and indicators."""
+    text = payload.email_text.strip()
+    if not text:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email content cannot be empty."
+        )
+
+    if not predictor.is_loaded:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=predictor.load_error or "Trained BERT model is not loaded. Please train the model first."
+        )
+
+    try:
+        return predictor.predict(text)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Inference error: {str(e)}"
+        )
+
+
+@app.get("/api/stats")
+def get_model_stats() -> Dict[str, Any]:
+    """
+    Returns authentic dataset metrics and test evaluation results.
+    Never returns fabricated or hardcoded numbers.
+    """
+    metrics_path = os.path.join("model", "saved_bert_phishing", "metrics.json")
+    dataset_stats_path = os.path.join("data", "dataset_stats.json")
+
+    has_metrics = os.path.exists(metrics_path)
+    has_dataset_stats = os.path.exists(dataset_stats_path)
+
+    metrics_data = {}
+    dataset_stats = {}
+
+    if has_metrics:
+        try:
+            with open(metrics_path, "r") as f:
+                metrics_data = json.load(f)
+        except Exception as e:
+            metrics_data = {"error": f"Failed reading metrics: {str(e)}"}
+
+    if has_dataset_stats:
+        try:
+            with open(dataset_stats_path, "r") as f:
+                dataset_stats = json.load(f)
+        except Exception as e:
+            dataset_stats = {"error": f"Failed reading dataset stats: {str(e)}"}
+    elif os.path.exists("data/Phishing_Email.csv"):
+        # Compute basic dataset metadata if stats file not yet generated
+        try:
+            import pandas as pd
+            df_probe = pd.read_csv("data/Phishing_Email.csv")
+            dataset_stats = {
+                "dataset_source": "data/Phishing_Email.csv",
+                "total_raw_records": len(df_probe),
+                "legitimate_emails": int((df_probe['Email Type'] == 'Safe Email').sum()) if 'Email Type' in df_probe else 0,
+                "phishing_emails": int((df_probe['Email Type'] == 'Phishing Email').sum()) if 'Email Type' in df_probe else 0
+            }
+        except Exception:
+            pass
+
+    return {
+        "model_trained": has_metrics,
+        "dataset_statistics": dataset_stats,
+        "evaluation_metrics": metrics_data,
+        "model_details": {
+            "architecture": "BERT (bert-base-uncased)",
+            "task": "Binary Sequence Classification",
+            "classes": ["0: Legitimate", "1: Phishing"]
+        }
+    }
+
+
+@app.get("/api/sample-emails")
+def get_sample_emails():
+    """Provides curated sample emails for testing both legitimate and phishing flows."""
+    return [
+        {
+            "id": "phish_credential",
+            "type": "phishing",
+            "title": "Suspicious: PayPal Security Alert",
+            "subject": "URGENT: Suspicious Account Activity - Verification Required",
+            "body": "Dear Valued Customer,\n\nWe detected unauthorized access to your account from IP address 192.168.1.102 at 03:14 UTC.\n\nYour account has been temporarily restricted. To prevent permanent termination, you must verify your identity and update your password immediately by clicking the secure link below:\n\nhttp://paypal.com.account-verify.xyz/login?ref=security_update\n\nFailure to verify within 24 hours will result in permanent account suspension and freezing of remaining funds ($2,450.00).\n\nSecurity Department\nPayPal Global Services"
+        },
+        {
+            "id": "phish_wire",
+            "type": "phishing",
+            "title": "Suspicious: Wire Transfer / Invoice Scam",
+            "subject": "Overdue Invoice #INV-98231 - Immediate Wire Required",
+            "body": "Attention Accounts Payable,\n\nPlease find attached the outstanding invoice #INV-98231 for recent server migration consulting ($14,850.00 USD).\n\nDue to an audit, our banking coordinates have changed. Do not transfer funds to the previous account. Please remit payment within 24 hours to the updated account coordinates detailed in invoice_98231.zip.\n\nDownload: http://secure-docs-cloud.click/download/invoice_98231.zip\n\nFailure to pay will incur an immediate 15% penalty fee and legal action.\n\nBest regards,\nFinancial Operations Team"
+        },
+        {
+            "id": "legit_meeting",
+            "type": "legitimate",
+            "title": "Legitimate: Engineering Sprint Retrospective",
+            "subject": "Sprint 42 Retrospective Notes and Action Items",
+            "body": "Hi Team,\n\nThanks everyone for participating in today's Sprint 42 retrospective. Here is a summary of the key takeaways:\n\n1. The new CI/CD test runner reduced deployment time by 18%.\n2. API documentation updates are on track for next Tuesday's release.\n3. Marcus will lead the database index optimization task.\n\nYou can review the complete retro board and assign yourself action items on our team dashboard: https://github.com/company/project/wiki/Sprint-42-Retro\n\nLet me know if anything was missed!\n\nBest,\nSarah Jenkins\nEngineering Lead"
+        },
+        {
+            "id": "legit_newsletter",
+            "type": "legitimate",
+            "title": "Legitimate: Python Software Foundation Update",
+            "subject": "Python Software Foundation: Community Digest #184",
+            "body": "Hello Pythonistas,\n\nWelcome to this month's PSF Community Digest! Here are this month's highlights:\n\n- Python 3.13 release candidate is now available for testing.\n- PyCon US registration is officially open with early bird discounts.\n- Grants program funded 14 open-source community workshops in Q3.\n\nRead the full digest on the official Python blog: https://pyfound.blogspot.com/2026/10/community-digest-184.html\n\nWarm regards,\nThe PSF Community Team"
+        }
+    ]
