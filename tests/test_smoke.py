@@ -1,0 +1,33 @@
+import unittest
+from fastapi.testclient import TestClient
+import main
+
+
+class ApplicationSmokeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client = TestClient(main.app)
+
+    def test_homepage_serves_dashboard(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/html", response.headers.get("content-type", ""))
+
+    def test_health_endpoint_does_not_crash_without_optional_model_weights(self):
+        response = self.client.get("/api/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "online")
+
+    def test_stats_endpoint_serves_committed_metrics(self):
+        response = self.client.get("/api/stats")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("evaluation_metrics", response.json())
+
+    def test_sample_emails_endpoint(self):
+        response = self.client.get("/api/sample-emails")
+        self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(len(response.json()), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
