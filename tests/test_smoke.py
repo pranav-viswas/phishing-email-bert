@@ -28,6 +28,13 @@ class ApplicationSmokeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertGreaterEqual(len(response.json()), 1)
 
+    def test_model_self_test_reports_ready_or_explicitly_unavailable(self):
+        response = self.client.get("/api/model-self-test")
+        self.assertIn(response.status_code, (200, 503))
+        if response.status_code == 200:
+            self.assertTrue(response.json()["model_loaded"])
+            self.assertIn(response.json()["prediction"], ("Phishing Email", "Legitimate Email"))
+
 
 if __name__ == "__main__":
     unittest.main()
