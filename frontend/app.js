@@ -4,9 +4,7 @@
  * Interacts with FastAPI backend endpoints: /api/predict, /api/health, /api/stats, /api/sample-emails, /api/login
  */
 
-const API_BASE = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
-    ? window.location.origin
-    : 'http://localhost:8000';
+const API_BASE = window.location.origin;
 
 let datasetChartInstance = null;
 let sampleEmails = [];
