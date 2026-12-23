@@ -6,20 +6,20 @@ and risk indicator integration.
 """
 
 import os
-import torch
 from typing import Dict, Any, Optional
-from transformers import BertTokenizer, BertForSequenceClassification
 from backend.preprocessing import clean_email_text, extract_risk_indicators
 
 
 class PhishingPredictor:
     """Predictor class for evaluating email phishing risks using fine-tuned BERT."""
     
-    def __init__(self, model_path: str = "model/saved_bert_phishing"):
-        self.model_path = model_path
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.tokenizer: Optional[BertTokenizer] = None
-        self.model: Optional[BertForSequenceClassification] = None
+    def __init__(self, model_path: Optional[str] = None):
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.model_path = model_path or os.path.join(project_root, "model", "saved_bert_phishing")
+        self.torch = None
+        self.device = "cpu"
+        self.tokenizer = None
+        self.model = None
         self.is_loaded: bool = False
         self.load_error: Optional[str] = None
 
@@ -51,6 +51,10 @@ class PhishingPredictor:
             return
 
         try:
+            import torch
+            from transformers import BertTokenizer, BertForSequenceClassification
+            self.torch = torch
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
             print(f"[*] Loading fine-tuned BERT model from {self.model_path} onto {self.device}...")
             self.tokenizer = BertTokenizer.from_pretrained(self.model_path)
             self.model = BertForSequenceClassification.from_pretrained(self.model_path)
@@ -86,10 +90,10 @@ class PhishingPredictor:
             return_tensors="pt"
         ).to(self.device)
 
-        with torch.no_grad():
+        with self.torch.no_grad():
             outputs = self.model(**inputs)
             logits = outputs.logits
-            probabilities = torch.softmax(logits, dim=1).squeeze().tolist()
+            probabilities = self.torch.softmax(logits, dim=1).squeeze().tolist()
 
         if isinstance(probabilities, list) and len(probabilities) >= 2:
             legit_prob = float(probabilities[0])
