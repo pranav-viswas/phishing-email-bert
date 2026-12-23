@@ -5,7 +5,7 @@ Usage:
   python scripts/convert_to_onnx.py
 
 The script reads model/saved_bert_phishing/model.safetensors and writes
-model/saved_bert_phishing/model_quantized.onnx. The original checkpoint is kept.
+model/saved_bert_phishing/model_quantized.onnx. The original checkpoint is kept. Release publishing also bundles the exact evaluation and dataset statistics files.
 """
 
 from pathlib import Path
