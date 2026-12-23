@@ -112,6 +112,30 @@ def login(payload: LoginRequest) -> Dict[str, Any]:
     )
 
 
+@app.get("/api/model-self-test")
+def model_self_test() -> Dict[str, Any]:
+    """Executes one synthetic message through the real loaded model for deployment verification."""
+    if not predictor.is_loaded:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=predictor.load_error or "Fine-tuned BERT model is not loaded.",
+        )
+    sample_email = (
+        "Subject: Team meeting notes\n\n"
+        "Hello everyone, the weekly engineering meeting is scheduled for Thursday at 10 AM. "
+        "Please review the shared agenda before the meeting. Regards, Operations Team."
+    )
+    result = predictor.predict(sample_email)
+    return {
+        "status": "ok",
+        "model_loaded": True,
+        "model": result.get("model", "Fine-tuned BERT"),
+        "prediction": result["prediction"],
+        "confidence_score": result["confidence_score"],
+        "risk_level": result["risk_level"],
+    }
+
+
 @app.post("/api/predict")
 def predict_email(payload: EmailAnalysisRequest) -> Dict[str, Any]:
     """Analyzes email text and returns predictions with probability and indicators."""
