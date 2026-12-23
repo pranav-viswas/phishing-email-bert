@@ -328,6 +328,8 @@ async function analyzeEmail() {
     const placeholder = document.getElementById('results-placeholder');
     const loading = document.getElementById('results-loading');
     const resultsCard = document.getElementById('results-card');
+    const existingErrorPanel = document.getElementById('analysis-error-panel');
+    if (existingErrorPanel) existingErrorPanel.classList.add('hidden');
 
     placeholder.classList.add('hidden');
     resultsCard.classList.add('hidden');
@@ -349,6 +351,8 @@ async function analyzeEmail() {
 
         const data = await res.json();
         renderPredictionResults(data);
+        const errorPanel = document.getElementById('analysis-error-panel');
+        if (errorPanel) errorPanel.classList.add('hidden');
 
         loading.classList.add('hidden');
         loading.classList.remove('flex');
@@ -357,7 +361,20 @@ async function analyzeEmail() {
         loading.classList.add('hidden');
         loading.classList.remove('flex');
         placeholder.classList.remove('hidden');
-        alert(`Analysis Error: ${err.message}`);
+        let errorPanel = document.getElementById('analysis-error-panel');
+        if (!errorPanel) {
+            errorPanel = document.createElement('div');
+            errorPanel.id = 'analysis-error-panel';
+            errorPanel.className = 'enterprise-card border border-amber-800/70 bg-amber-950/20 p-4 rounded-lg mt-3';
+            const resultsColumn = placeholder.parentElement;
+            resultsColumn.insertBefore(errorPanel, loading);
+        }
+        errorPanel.innerHTML = '<h3 class="text-xs font-semibold text-amber-300 mb-1">Analysis unavailable</h3><p class="text-xs text-slate-300 leading-relaxed"></p>';
+        const detail = /model artifacts missing|model file|fine-tuned model/i.test(err.message || '')
+            ? 'The application is online, but the trained BERT model has not been installed in this deployment yet. Predictions will become available after the original model checkpoint is restored and converted for production.'
+            : (err.message || 'The analysis request failed. Please try again.');
+        errorPanel.querySelector('p').textContent = detail;
+        errorPanel.classList.remove('hidden');
     } finally {
         scanBtn.disabled = false;
     }
