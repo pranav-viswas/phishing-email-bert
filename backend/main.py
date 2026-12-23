@@ -183,55 +183,55 @@ def predict_email(payload: EmailAnalysisRequest) -> Dict[str, Any]:
 @app.get("/api/stats")
 def get_model_stats() -> Dict[str, Any]:
     """
-    Returns authentic dataset metrics and test evaluation results.
-    Never returns fabricated or hardcoded numbers.
+    Returns metrics produced by the same model release currently used for inference.
+    The bundled JSON files are fallback data for local development only.
     """
+    import urllib.error
+    import urllib.request
+
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    metrics_path = os.path.join(project_root, "model", "saved_bert_phishing", "metrics.json")
-    dataset_stats_path = os.path.join(project_root, "data", "dataset_stats.json")
+    release_base = os.environ.get(
+        "MODEL_RELEASE_BASE_URL",
+        "https://github.com/pranav-viswas/phishing-email-bert/releases/download/phishing-bert-model-v1",
+    )
 
-    has_metrics = os.path.exists(metrics_path)
-    has_dataset_stats = os.path.exists(dataset_stats_path)
-
-    metrics_data = {}
-    dataset_stats = {}
-
-    if has_metrics:
+    def load_release_json(asset_name: str, fallback_path: str) -> tuple[Dict[str, Any], str]:
+        url = f"{release_base.rstrip('/')}/{asset_name}"
         try:
-            with open(metrics_path, "r") as f:
-                metrics_data = json.load(f)
-        except Exception as e:
-            metrics_data = {"error": f"Failed reading metrics: {str(e)}"}
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": "PhishGuard-Model-Metrics/1.0"},
+            )
+            with urllib.request.urlopen(request, timeout=8) as response:
+                return json.loads(response.read().decode("utf-8")), "published-model-release"
+        except Exception as release_error:
+            try:
+                with open(fallback_path, "r", encoding="utf-8") as file:
+                    return json.load(file), "bundled-fallback"
+            except Exception:
+                return {"error": f"Release metrics unavailable: {release_error}"}, "unavailable"
 
-    if has_dataset_stats:
-        try:
-            with open(dataset_stats_path, "r") as f:
-                dataset_stats = json.load(f)
-        except Exception as e:
-            dataset_stats = {"error": f"Failed reading dataset stats: {str(e)}"}
-    elif os.path.exists(os.path.join(project_root, "data", "Phishing_Email.csv")):
-        # Compute basic dataset metadata if stats file not yet generated
-        try:
-            import pandas as pd
-            df_probe = pd.read_csv(os.path.join(project_root, "data", "Phishing_Email.csv"))
-            dataset_stats = {
-                "dataset_source": "data/Phishing_Email.csv",
-                "total_raw_records": len(df_probe),
-                "legitimate_emails": int((df_probe['Email Type'] == 'Safe Email').sum()) if 'Email Type' in df_probe else 0,
-                "phishing_emails": int((df_probe['Email Type'] == 'Phishing Email').sum()) if 'Email Type' in df_probe else 0
-            }
-        except Exception:
-            pass
+    metrics_fallback = os.path.join(
+        project_root, "model", "saved_bert_phishing", "metrics.json"
+    )
+    stats_fallback = os.path.join(project_root, "data", "dataset_stats.json")
+
+    metrics_data, metrics_source = load_release_json("metrics.json", metrics_fallback)
+    dataset_stats, stats_source = load_release_json("dataset_stats.json", stats_fallback)
 
     return {
-        "model_trained": has_metrics,
+        "model_trained": predictor.is_loaded,
+        "model_loaded": predictor.is_loaded,
         "dataset_statistics": dataset_stats,
         "evaluation_metrics": metrics_data,
+        "metrics_source": metrics_source,
+        "dataset_statistics_source": stats_source,
         "model_details": {
             "architecture": "BERT (bert-base-uncased)",
             "task": "Binary Sequence Classification",
-            "classes": ["0: Legitimate", "1: Phishing"]
-        }
+            "inference_format": "Quantized ONNX Runtime",
+            "classes": ["0: Legitimate", "1: Phishing"],
+        },
     }
 
 
