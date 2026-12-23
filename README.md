@@ -150,7 +150,7 @@ phishing-email-bert/
 
 ### Step 1: Install Dependencies
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-model.txt
 ```
 
 ### Step 2: Verify Dataset & Pipeline
