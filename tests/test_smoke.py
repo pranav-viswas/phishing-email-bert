@@ -1,6 +1,7 @@
 import unittest
 from fastapi.testclient import TestClient
 import main
+from backend.main import predictor
 
 
 class ApplicationSmokeTests(unittest.TestCase):
@@ -45,7 +46,7 @@ class ApplicationSmokeTests(unittest.TestCase):
             self.assertIn(response.json()["prediction"], ("Phishing Email", "Legitimate Email"))
 
     def test_real_prediction_endpoint_when_model_is_available(self):
-        if not main.predictor.is_loaded:
+        if not predictor.is_loaded:
             self.skipTest("The public model release is unavailable in this test environment.")
         response = self.client.post(
             "/api/predict",
