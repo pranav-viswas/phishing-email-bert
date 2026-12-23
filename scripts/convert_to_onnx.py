@@ -50,9 +50,9 @@ def main():
     model.eval()
     wrapper = BertLogits(model).eval()
 
-    input_ids = torch.zeros((1, 256), dtype=torch.long)
-    attention_mask = torch.ones((1, 256), dtype=torch.long)
-    token_type_ids = torch.zeros((1, 256), dtype=torch.long)
+    input_ids = torch.zeros((1, 128), dtype=torch.long)
+    attention_mask = torch.ones((1, 128), dtype=torch.long)
+    token_type_ids = torch.zeros((1, 128), dtype=torch.long)
 
     torch.onnx.export(
         wrapper,
@@ -75,7 +75,6 @@ def main():
         model_input=str(FLOAT_MODEL),
         model_output=str(QUANT_MODEL),
         weight_type=QuantType.QInt8,
-        optimize_model=True,
     )
     FLOAT_MODEL.unlink(missing_ok=True)
     print(f"Quantized ONNX model created: {QUANT_MODEL}")
