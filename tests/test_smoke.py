@@ -35,6 +35,25 @@ class ApplicationSmokeTests(unittest.TestCase):
             self.assertTrue(response.json()["model_loaded"])
             self.assertIn(response.json()["prediction"], ("Phishing Email", "Legitimate Email"))
 
+    def test_real_prediction_endpoint_when_model_is_available(self):
+        if not main.predictor.is_loaded:
+            self.skipTest("The public model release is unavailable in this test environment.")
+        response = self.client.post(
+            "/api/predict",
+            json={
+                "email_text": (
+                    "URGENT: Your account is suspended. Verify your password immediately "
+                    "within 24 hours at http://secure-account-check.xyz/login"
+                )
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertIn(result["prediction"], ("Phishing Email", "Legitimate Email"))
+        self.assertGreaterEqual(result["phishing_probability"], 0)
+        self.assertLessEqual(result["phishing_probability"], 1)
+        self.assertEqual(result["model"], "Fine-tuned BERT (quantized ONNX Runtime)")
+
 
 if __name__ == "__main__":
     unittest.main()
