@@ -1,5 +1,4 @@
-# Install these dependencies only on the dedicated model-inference host.
-# Do not install this file in the Vercel frontend/API shell.
+# Dependencies for training and converting the original fine-tuned BERT checkpoint.
 torch>=2.0.0
 transformers>=4.30.0
 datasets>=2.12.0
@@ -11,3 +10,5 @@ fastapi>=0.95.0
 uvicorn>=0.22.0
 pydantic>=2.0.0
 python-multipart>=0.0.6
+onnx>=1.16,<2
+onnxruntime>=1.20,<2
