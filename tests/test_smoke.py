@@ -18,6 +18,15 @@ class ApplicationSmokeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "online")
 
+    def test_demo_login(self):
+        response = self.client.post(
+            "/api/login",
+            json={"username": "admin", "password": "admin123"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+        self.assertIn("token", response.json())
+
     def test_stats_endpoint_serves_committed_metrics(self):
         response = self.client.get("/api/stats")
         self.assertEqual(response.status_code, 200)
