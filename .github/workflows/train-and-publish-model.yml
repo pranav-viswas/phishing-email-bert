@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/train-and-publish-model.yml"
       - "train_pipeline.py"
       - "scripts/convert_to_onnx.py"
       - "data/Phishing_Email.csv"
@@ -124,5 +123,7 @@ jobs:
           git add data/dataset_stats.json model/saved_bert_phishing/metrics.json model/saved_bert_phishing/model_release.json
           if ! git diff --cached --quiet; then
             git commit -m "Publish refreshed BERT evaluation metrics"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
