@@ -143,8 +143,9 @@ def get_model_stats() -> Dict[str, Any]:
     Returns authentic dataset metrics and test evaluation results.
     Never returns fabricated or hardcoded numbers.
     """
-    metrics_path = os.path.join("model", "saved_bert_phishing", "metrics.json")
-    dataset_stats_path = os.path.join("data", "dataset_stats.json")
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    metrics_path = os.path.join(project_root, "model", "saved_bert_phishing", "metrics.json")
+    dataset_stats_path = os.path.join(project_root, "data", "dataset_stats.json")
 
     has_metrics = os.path.exists(metrics_path)
     has_dataset_stats = os.path.exists(dataset_stats_path)
@@ -165,11 +166,11 @@ def get_model_stats() -> Dict[str, Any]:
                 dataset_stats = json.load(f)
         except Exception as e:
             dataset_stats = {"error": f"Failed reading dataset stats: {str(e)}"}
-    elif os.path.exists("data/Phishing_Email.csv"):
+    elif os.path.exists(os.path.join(project_root, "data", "Phishing_Email.csv")):
         # Compute basic dataset metadata if stats file not yet generated
         try:
             import pandas as pd
-            df_probe = pd.read_csv("data/Phishing_Email.csv")
+            df_probe = pd.read_csv(os.path.join(project_root, "data", "Phishing_Email.csv"))
             dataset_stats = {
                 "dataset_source": "data/Phishing_Email.csv",
                 "total_raw_records": len(df_probe),
