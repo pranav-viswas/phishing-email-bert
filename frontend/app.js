@@ -501,6 +501,21 @@ async function fetchModelStats() {
 
         const evalMetrics = data.evaluation_metrics || {};
         const dsStats = data.dataset_statistics || {};
+        const metricsNote = document.getElementById('metrics-source-note');
+        if (metricsNote) {
+            if (data.metrics_source === 'published-model-release' &&
+                data.dataset_statistics_source === 'published-model-release') {
+                metricsNote.textContent = 'Evaluation metrics belong to the currently deployed model release.';
+                metricsNote.className = 'text-[10px] text-emerald-400 mt-1';
+            } else if (data.metrics_source === 'bundled-fallback' ||
+                       data.dataset_statistics_source === 'bundled-fallback') {
+                metricsNote.textContent = 'Reference metrics from the bundled training snapshot; the current model release metrics are not yet published.';
+                metricsNote.className = 'text-[10px] text-amber-400 mt-1';
+            } else {
+                metricsNote.textContent = 'Current model evaluation metrics are unavailable.';
+                metricsNote.className = 'text-[10px] text-rose-400 mt-1';
+            }
+        }
 
         // Update Metric Cards
         updateMetric('metric-accuracy', evalMetrics.accuracy, '%');
