@@ -113,26 +113,45 @@ def login(payload: LoginRequest) -> Dict[str, Any]:
 
 
 @app.get("/api/model-self-test")
-def model_self_test() -> Dict[str, Any]:
-    """Executes one synthetic message through the real loaded model for deployment verification."""
+def model_self_test(scenario: str = "legitimate") -> Dict[str, Any]:
+    """Runs a synthetic benign or phishing sample through the actual deployed model."""
     if not predictor.is_loaded:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=predictor.load_error or "Fine-tuned BERT model is not loaded.",
         )
-    sample_email = (
-        "Subject: Team meeting notes\n\n"
-        "Hello everyone, the weekly engineering meeting is scheduled for Thursday at 10 AM. "
-        "Please review the shared agenda before the meeting. Regards, Operations Team."
-    )
+
+    if scenario == "phishing":
+        sample_email = (
+            "Subject: URGENT: Account suspended - verification required\n\n"
+            "Dear customer, we detected unauthorized activity. Your account is restricted. "
+            "Verify your password immediately within 24 hours to prevent permanent closure. "
+            "Sign in here: http://secure-paypal.verify-account.xyz/login"
+        )
+    elif scenario == "legitimate":
+        sample_email = (
+            "Subject: Team meeting notes\n\n"
+            "Hello everyone, the weekly engineering meeting is scheduled for Thursday at 10 AM. "
+            "Please review the shared agenda before the meeting. Regards, Operations Team."
+        )
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="scenario must be 'legitimate' or 'phishing'.",
+        )
+
     result = predictor.predict(sample_email)
     return {
         "status": "ok",
         "model_loaded": True,
         "model": result.get("model", "Fine-tuned BERT"),
+        "scenario": scenario,
         "prediction": result["prediction"],
+        "is_phishing": result["is_phishing"],
         "confidence_score": result["confidence_score"],
+        "phishing_probability": result["phishing_probability"],
         "risk_level": result["risk_level"],
+        "explanation": result["explanation"],
     }
 
 
