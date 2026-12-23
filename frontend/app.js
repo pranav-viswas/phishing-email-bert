@@ -317,8 +317,23 @@ async function analyzeEmail() {
     const body = bodyInput ? bodyInput.value.trim() : '';
 
     if (!body) {
-        alert('Please enter or paste the email content to analyze.');
-        if (bodyInput) bodyInput.focus();
+        const placeholder = document.getElementById('results-placeholder');
+        let errorPanel = document.getElementById('analysis-error-panel');
+        if (!errorPanel) {
+            errorPanel = document.createElement('div');
+            errorPanel.id = 'analysis-error-panel';
+            errorPanel.className = 'enterprise-card border border-amber-800/70 bg-amber-950/20 p-4 rounded-lg mt-3';
+            if (placeholder && placeholder.parentElement) {
+                placeholder.parentElement.insertBefore(errorPanel, placeholder.nextSibling);
+            }
+        }
+        errorPanel.innerHTML = '<h3 class="text-xs font-semibold text-amber-300 mb-1">Email content required</h3><p class="text-xs text-slate-300 leading-relaxed"></p>';
+        errorPanel.querySelector('p').textContent = 'Paste the email body before starting the analysis.';
+        errorPanel.classList.remove('hidden');
+        if (bodyInput) {
+            bodyInput.setAttribute('aria-invalid', 'true');
+            bodyInput.focus();
+        }
         return;
     }
 
