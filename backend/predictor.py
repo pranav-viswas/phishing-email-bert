@@ -4,6 +4,10 @@ The deployment bundle uses the quantized ONNX artifact to avoid bundling PyTorch
 """
 
 import os
+import shutil
+import tempfile
+import time
+import urllib.request
 from typing import Any, Dict, Optional
 
 import numpy as np
@@ -29,15 +33,44 @@ class PhishingPredictor:
         self._load_model()
 
     def _load_model(self) -> None:
-        model_file = os.path.join(self.model_path, "model_quantized.onnx")
         tokenizer_file = os.path.join(self.model_path, "tokenizer.json")
-        if not os.path.isfile(model_file):
-            self.load_error = (
-                "The fine-tuned model file model_quantized.onnx is not installed. "
-                "The API is online, but email inference is unavailable until the "
-                "project's trained checkpoint is added to the deployment."
-            )
-            return
+        cache_dir = os.path.join(tempfile.gettempdir(), "phishing-email-bert")
+        os.makedirs(cache_dir, exist_ok=True)
+        model_file = os.path.join(cache_dir, "model_quantized.onnx")
+        model_url = os.environ.get(
+            "MODEL_ONNX_URL",
+            "https://github.com/pranav-viswas/phishing-email-bert/releases/download/phishing-bert-model-v1/model_quantized.onnx",
+        )
+
+        if not os.path.isfile(model_file) or os.path.getsize(model_file) < 20 * 1024 * 1024:
+            temporary_file = model_file + ".part"
+            last_error = None
+            for attempt in range(3):
+                try:
+                    print(f"[*] Downloading quantized BERT model (attempt {attempt + 1}/3)...")
+                    with urllib.request.urlopen(model_url, timeout=60) as response:
+                        with open(temporary_file, "wb") as output:
+                            shutil.copyfileobj(response, output, length=1024 * 1024)
+                    if os.path.getsize(temporary_file) < 20 * 1024 * 1024:
+                        raise RuntimeError("Downloaded model file is unexpectedly small.")
+                    os.replace(temporary_file, model_file)
+                    last_error = None
+                    break
+                except Exception as exc:
+                    last_error = exc
+                    try:
+                        if os.path.exists(temporary_file):
+                            os.remove(temporary_file)
+                    except OSError:
+                        pass
+                    time.sleep(2 ** attempt)
+            if last_error is not None:
+                self.load_error = (
+                    "The fine-tuned ONNX model could not be downloaded from the model release. "
+                    f"Download error: {last_error}"
+                )
+                return
+
         if not os.path.isfile(tokenizer_file):
             self.load_error = (
                 f"Tokenizer file not found: {tokenizer_file}. "
@@ -51,8 +84,8 @@ class PhishingPredictor:
                 providers=["CPUExecutionProvider"],
             )
             self.tokenizer = Tokenizer.from_file(tokenizer_file)
-            self.tokenizer.enable_truncation(max_length=256)
-            self.tokenizer.enable_padding(length=256)
+            self.tokenizer.enable_truncation(max_length=128)
+            self.tokenizer.enable_padding(length=128)
             self.is_loaded = True
             self.load_error = None
             print(f"[+] Quantized fine-tuned BERT loaded from {model_file}")
