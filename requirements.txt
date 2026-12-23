@@ -1,3 +1,8 @@
-# Lightweight dependencies required by the Vercel web/API shell.
+# Runtime dependencies for the FastAPI application deployed on Vercel.
 fastapi>=0.115,<1
 pydantic>=2,<3
+uvicorn[standard]>=0.30,<1
+python-multipart>=0.0.9,<1
+
+# Optional training/inference packages are installed on the dedicated model host.
+# Keep PyTorch and Transformers out of the Vercel serverless bundle.
