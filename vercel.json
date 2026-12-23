@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "main.py": {
+      "excludeFiles": "{data/**,train_pipeline.py,results_checkpoints/**,RED_GREEN_REFACTORING.md,RED_GREEN_REFACTORING.txt}"
+    }
+  }
+}
